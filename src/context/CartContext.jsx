@@ -1,30 +1,34 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { precioDe, tienePrecio2 } from '../lib/precios'
 
 const CartContext = createContext(null)
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState([]) // [{ producto, cantidad }]
+  const [items, setItems] = useState([]) // [{ key, producto, cantidad, precioN }]
 
-  const addItem = useCallback((producto, cantidad = 1) => {
+  // Un mismo producto con Precio 1 y con Precio 2 son dos líneas distintas.
+  const addItem = useCallback((producto, cantidad = 1, precioN = 1) => {
+    const n = precioN === 2 && tienePrecio2(producto) ? 2 : 1
+    const key = `${producto.id}:${n}`
     setItems((prev) => {
-      const idx = prev.findIndex((i) => i.producto.id === producto.id)
+      const idx = prev.findIndex((i) => i.key === key)
       if (idx !== -1) {
         const next = [...prev]
         next[idx] = { ...next[idx], cantidad: next[idx].cantidad + cantidad }
         return next
       }
-      return [...prev, { producto, cantidad }]
+      return [...prev, { key, producto, cantidad, precioN: n }]
     })
   }, [])
 
-  const removeItem = useCallback((productoId) => {
-    setItems((prev) => prev.filter((i) => i.producto.id !== productoId))
+  const removeItem = useCallback((key) => {
+    setItems((prev) => prev.filter((i) => i.key !== key))
   }, [])
 
-  const updateCantidad = useCallback((productoId, cantidad) => {
+  const updateCantidad = useCallback((key, cantidad) => {
     const n = Math.max(1, Number(cantidad) || 1)
     setItems((prev) =>
-      prev.map((i) => (i.producto.id === productoId ? { ...i, cantidad: n } : i)),
+      prev.map((i) => (i.key === key ? { ...i, cantidad: n } : i)),
     )
   }, [])
 
@@ -34,10 +38,7 @@ export function CartProvider({ children }) {
 
   const totalUSD = useMemo(
     () =>
-      items.reduce((acc, i) => {
-        const precio = Number(i.producto.precioSugeridoUsd ?? i.producto.precioUSDT) || 0
-        return acc + precio * i.cantidad
-      }, 0),
+      items.reduce((acc, i) => acc + precioDe(i.producto, i.precioN) * i.cantidad, 0),
     [items],
   )
 

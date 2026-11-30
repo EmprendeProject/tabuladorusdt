@@ -11,6 +11,7 @@ import NuevaCategoriaModal from './NuevaCategoriaModal';
 import GestionCategoriasModal from './GestionCategoriasModal';
 import ToastStack from './ToastStack';
 import { TOAST_TYPE, useToasts } from '../hooks/useToasts';
+import { tienePrecio2 } from '../lib/precios';
 
 const formatearUsd = (n) => (Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatearBs = (n) => (parseFloat(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -600,6 +601,7 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
                         <p className="truncate text-sm font-medium text-neutral-900">{prod.nombre || 'Sin nombre'}</p>
                         <p className="mt-0.5 text-base font-semibold tabular-nums text-neutral-900">${formatearUsd(precio)}</p>
                         {mostrarBs ? <p className="text-[11px] tabular-nums text-neutral-500">Bs. {formatearUsd(precio * getTasaBCV())}</p> : null}
+                        {tienePrecio2(prod) ? <p className="text-[11px] font-medium tabular-nums text-neutral-700">Precio 2: ${formatearUsd(prod.precio2)}</p> : null}
                       </div>
                     </button>
                     <div className="flex items-center justify-between px-3 pb-3 pt-2">
@@ -643,6 +645,7 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
                       <div className="shrink-0 text-right">
                         <p className="text-base font-semibold tabular-nums text-neutral-900">${formatearUsd(precio)}</p>
                         {mostrarBs ? <p className="text-[11px] tabular-nums text-neutral-500">Bs. {formatearUsd(precio * getTasaBCV())}</p> : null}
+                        {tienePrecio2(prod) ? <p className="text-[11px] font-medium tabular-nums text-neutral-700">Precio 2: ${formatearUsd(prod.precio2)}</p> : null}
                       </div>
                     </button>
                     <VisibleSwitch isVisible={isVisible} onClick={() => handleToggleVisible(prod)} />

@@ -10,6 +10,9 @@ export const PRODUCTOS_EVENT = {
 // Evento de ventana: se dispara tras cambios masivos (ej. carga masiva) para refrescar listados.
 export const PRODUCTOS_CHANGED_EVENT = 'cataly:productos-changed'
 
+const PRECIO_2_SIN_MIGRAR =
+  'El segundo precio aún no está activado en la base de datos. Falta ejecutar supabase-add-precio-2.sql.'
+
 const mapRows = (rows) => (rows || []).map(productoFromDb).filter(Boolean)
 
 const isMissingColumn = (error, columnName) => {
@@ -91,7 +94,7 @@ export const productosRepository = {
     let hasMore = true
 
     // Definición inicial de fields
-    let fields = ['id', 'owner_id', 'tienda_id', 'nombre', 'descripcion', 'precio_usdt', 'profit', 'categoria', 'imagen_url', 'imagenes_urls', 'activo', 'is_fixed_price', 'destacado']
+    let fields = ['id', 'owner_id', 'tienda_id', 'nombre', 'descripcion', 'precio_usdt', 'precio_2', 'profit', 'categoria', 'imagen_url', 'imagenes_urls', 'activo', 'is_fixed_price', 'destacado']
     let filterActivo = true
 
     // Función auxiliar para traer una página con "retry" si faltan columnas
@@ -102,6 +105,10 @@ export const productosRepository = {
         if (!error) return data
 
         // Manejo de errores de columnas faltantes
+        if (isMissingColumn(error, 'precio_2')) {
+          fields = fields.filter((f) => f !== 'precio_2')
+          continue
+        }
         if (isMissingColumn(error, 'profit')) {
           fields = fields.filter((f) => f !== 'profit')
           continue
@@ -178,6 +185,11 @@ export const productosRepository = {
       .maybeSingle()
 
     if (!error) return productoFromDb(data)
+
+    // Precio 2 aún sin migrar: avisamos en vez de guardar el producto sin ese precio.
+    if (payload?.precio_2 !== undefined && isMissingColumn(error, 'precio_2')) {
+      throw new Error(PRECIO_2_SIN_MIGRAR)
+    }
 
     // Compatibilidad hacia atrás: si aún no existe `owner_id`, reintentar sin ese campo.
     if (payload?.owner_id !== undefined && isMissingColumn(error, 'owner_id')) {
@@ -263,6 +275,13 @@ export const productosRepository = {
       .eq('id', id)
 
     if (!error) return { ignoredFields: [] }
+
+    // Precio 2 aún sin migrar: si no se está usando, se guarda el resto con normalidad.
+    if (cambiosBD?.precio_2 !== undefined && isMissingColumn(error, 'precio_2')) {
+      if (cambiosBD.precio_2 !== null) throw new Error(PRECIO_2_SIN_MIGRAR)
+      const { precio2: _precio2, ...cambiosSinPrecio2 } = cambios
+      return this.update(id, cambiosSinPrecio2)
+    }
 
     // Compatibilidad hacia atrás: si aún no existe `activo`, reintentar sin ese campo.
     if (cambiosBD?.activo !== undefined && isMissingColumn(error, 'activo')) {

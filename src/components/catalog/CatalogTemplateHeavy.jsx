@@ -1,14 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import Pagination from '../Pagination'
-
-const money = (value, digits = 2) => {
-  const num = Number(value) || 0
-  return num.toLocaleString('es-VE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-}
+import PrecioProducto from './PrecioProducto'
 
 const Chip = ({ active, children, onClick, activeColor }) => {
   return (
@@ -148,7 +141,6 @@ const CatalogTemplateHeavy = ({
 
         <div className="grid grid-cols-2 gap-4 p-4">
           {productosPaginados.map((p) => {
-            const precio = p?.precioSugeridoUsd ?? p?.precioUSDT
             const sku = String(p?.sku || p?.codigo || p?.id || '').slice(0, 8).toUpperCase()
 
             return (
@@ -191,12 +183,11 @@ const CatalogTemplateHeavy = ({
                       {p.nombre || 'Sin nombre'}
                     </h4>
                     <div className="flex items-center justify-between mt-3">
-                      <span
+                      <PrecioProducto
+                        producto={p}
                         className="font-bold text-lg"
                         style={{ color: accentColor || '#ec6d13' }}
-                      >
-                        ${money(precio, 2)}
-                      </span>
+                      />
                     </div>
                   </div>
                 </button>

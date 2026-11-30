@@ -81,6 +81,7 @@ export const copiarProductosEntreCatalogos = async ({
         descripcion: p.descripcion,
         categoria: p.categoria,
         precioUSDT: p.precioUSDT,
+        precio2: p.precio2,
         profit: p.profit,
         isFixedPrice: p.isFixedPrice,
         activo: p.activo,

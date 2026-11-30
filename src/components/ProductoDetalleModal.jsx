@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Minus, Plus, ShoppingCart, X } from 'lucide-react'
+import { precioDe, preciosDe } from '../lib/precios'
 
 const formatearNumero = (value, digits = 2) => {
   const num = Number(value) || 0
@@ -12,6 +13,7 @@ const formatearNumero = (value, digits = 2) => {
 export default function ProductoDetalleModal({ open, producto, onClose, onAddToCart, accentColor, mostrarPrecioBs = true }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [cantidad, setCantidad] = useState(1)
+  const [precioN, setPrecioN] = useState(1) // 1 | 2 (si el producto tiene dos precios)
   const touchStartRef = useRef(null)
   const [shouldRender, setShouldRender] = useState(false)
   const [isShowing, setIsShowing] = useState(false)
@@ -98,6 +100,7 @@ export default function ProductoDetalleModal({ open, producto, onClose, onAddToC
     Promise.resolve().then(() => {
       setActiveIndex(0)
       setCantidad(1)
+      setPrecioN(1)
     })
   }, [open, productoActual?.id])
 
@@ -105,7 +108,9 @@ export default function ProductoDetalleModal({ open, producto, onClose, onAddToC
 
   const nombre = productoActual?.nombre || 'Producto'
   const descripcion = String(productoActual?.descripcion || '').trim()
-  const precio = productoActual?.precioSugeridoUsd ?? productoActual?.precioUSDT
+  const precios = preciosDe(productoActual)
+  const dosPrecios = precios.length > 1
+  const precio = precioDe(productoActual, 1)
   const tasaBCV = Number(productoActual?._tasaBCV) || 0
   const precioBs = tasaBCV > 0 ? Number(precio || 0) * tasaBCV : null
 
@@ -258,13 +263,48 @@ export default function ProductoDetalleModal({ open, producto, onClose, onAddToC
 
             <div className="mt-4 flex items-baseline justify-between gap-3">
               <div className="text-lg font-semibold text-gray-900 truncate">{nombre}</div>
-              <div className="text-right shrink-0">
-                <div className="text-xl font-black text-emerald-600">${formatearNumero(precio, 2)}</div>
-                {mostrarPrecioBs && precioBs !== null ? (
-                  <div className="text-xs font-semibold text-gray-500">Bs. {formatearNumero(precioBs, 2)}</div>
-                ) : null}
-              </div>
+              {dosPrecios ? null : (
+                <div className="text-right shrink-0">
+                  <div className="text-xl font-black text-emerald-600">${formatearNumero(precio, 2)}</div>
+                  {mostrarPrecioBs && precioBs !== null ? (
+                    <div className="text-xs font-semibold text-gray-500">Bs. {formatearNumero(precioBs, 2)}</div>
+                  ) : null}
+                </div>
+              )}
             </div>
+
+            {dosPrecios ? (
+              <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Elige el precio">
+                {precios.map((p) => {
+                  const selected = precioN === p.n
+                  return (
+                    <button
+                      key={p.n}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setPrecioN(p.n)}
+                      className={
+                        'rounded-2xl border-2 p-3 text-left transition-colors ' +
+                        (selected ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-300')
+                      }
+                    >
+                      <span className="flex items-center justify-between gap-2 text-xs font-semibold text-gray-500">
+                        {p.label}
+                        <span
+                          aria-hidden="true"
+                          className={'h-3.5 w-3.5 rounded-full border-2 ' + (selected ? 'border-gray-900 bg-gray-900 ring-2 ring-inset ring-white' : 'border-gray-300')}
+                        />
+                      </span>
+                      <span className="mt-0.5 block text-lg font-black text-emerald-600">${formatearNumero(p.valor, 2)}</span>
+                      {mostrarPrecioBs && tasaBCV > 0 ? (
+                        <span className="block text-[11px] font-semibold text-gray-500">Bs. {formatearNumero(p.valor * tasaBCV, 2)}</span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
 
             {descripcion ? (
               <p className="mt-3 text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{descripcion}</p>
@@ -301,7 +341,7 @@ export default function ProductoDetalleModal({ open, producto, onClose, onAddToC
                   <button
                     type="button"
                     onClick={() => {
-                      onAddToCart?.(productoActual, cantidad)
+                      onAddToCart?.(productoActual, cantidad, dosPrecios ? precioN : 1)
                       onClose?.()
                     }}
                     className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-white text-sm font-bold shadow-md active:scale-[0.98] transition-transform"

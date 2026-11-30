@@ -127,6 +127,7 @@ export const exportarProductos = async ({ ownerId, tiendaId, onProgress } = {}) 
       precio_usdt: formatDecimal(p.precioUSDT),
       profit_porcentaje: formatDecimal(p.profit),
       precio_fijo: boolToCell(p.isFixedPrice),
+      precio_2: p.precio2 ? formatDecimal(p.precio2) : '',
       visible: boolToCell(p.activo !== false),
       destacado: boolToCell(p.destacado),
       imagen_1: cells[0] || '',
@@ -156,6 +157,7 @@ export const generarPlantilla = () => {
       precio_usdt: '12,50',
       profit_porcentaje: '30',
       precio_fijo: 'no',
+      precio_2: '',
       visible: 'si',
       destacado: 'no',
       imagen_1: 'camisa.jpg',
@@ -265,6 +267,13 @@ export const analizarImportacion = async ({ file, ownerId, tiendaId }) => {
       return
     }
 
+    const precio2Raw = String(raw.precio_2 ?? '').trim()
+    const precio2 = parseDecimal(precio2Raw)
+    if (precio2Raw && (precio2 === null || precio2 < 0)) {
+      errors.push(`Fila ${line} (${nombre}): precio 2 inválido "${precio2Raw}".`)
+      return
+    }
+
     const imageRefs = [raw.imagen_1, raw.imagen_2, raw.imagen_3]
       .map((v) => String(v || '').trim())
       .filter(Boolean)
@@ -295,6 +304,9 @@ export const analizarImportacion = async ({ file, ownerId, tiendaId }) => {
     else if (!existente) fields.precioUSDT = 0
     if (profit !== null) fields.profit = profit
     else if (!existente) fields.profit = 0
+
+    // Celda vacía = no tocar el Precio 2 (igual que los demás precios). Con 0 se quita.
+    if (precio2 !== null) fields.precio2 = precio2 > 0 ? precio2 : null
 
     const fijo = parseBool(raw.precio_fijo, existente ? undefined : false)
     if (fijo !== undefined) fields.isFixedPrice = fijo

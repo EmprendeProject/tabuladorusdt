@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import Pagination from '../Pagination'
-
-const formatearNumero = (value, digits = 2) => {
-  const num = Number(value) || 0
-  return num.toLocaleString('es-VE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-}
+import PrecioProducto from './PrecioProducto'
 
 const Chip = ({ active, children, onClick, activeColor }) => {
   return (
@@ -190,12 +183,11 @@ const CatalogTemplateModern = ({
 
                   <div className="p-3">
                     <h3 className="font-bold text-sm line-clamp-1">{p.nombre || 'Sin nombre'}</h3>
-                    <p
+                    <PrecioProducto
+                      producto={p}
                       className="font-extrabold text-base mt-1"
                       style={{ color: accentColor || '#137fec' }}
-                    >
-                      ${formatearNumero(p.precioSugeridoUsd ?? p.precioUSDT, 2)}
-                    </p>
+                    />
                   </div>
                 </button>
               </div>

@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import Pagination from '../Pagination'
-
-const formatearNumero = (value, digits = 2) => {
-  const num = Number(value) || 0
-  return num.toLocaleString('es-VE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-}
+import PrecioProducto from './PrecioProducto'
 
 const Chip = ({ active, children, onClick, icon, activeColor }) => {
   return (
@@ -203,12 +196,11 @@ const CatalogTemplateUrbanStreet = ({
                   <h3 className="text-3xl font-black text-white italic uppercase tracking-tighter leading-none">
                     {(featuredProduct.nombre || 'PRODUCTO').split(' ').slice(0, 2).join(' ')}
                   </h3>
-                  <p
-                    className="font-bold text-xl mt-1"
+                  <PrecioProducto
+                    producto={featuredProduct}
+                    className="font-bold text-xl mt-1 text-left"
                     style={{ color: accentColor || '#eca413' }}
-                  >
-                    ${formatearNumero(featuredProduct.precioSugeridoUsd ?? featuredProduct.precioUSDT, 2)}
-                  </p>
+                  />
                 </div>
                 <div
                   className="text-black font-black px-6 py-2 rounded-lg text-sm uppercase shadow-lg active:scale-95 transition-transform"
@@ -261,9 +253,9 @@ const CatalogTemplateUrbanStreet = ({
                     )}
                   </div>
                   <div className="absolute bottom-3 left-3">
-                    <p className="text-white text-sm font-black bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded inline-block">
-                      ${formatearNumero(p.precioSugeridoUsd ?? p.precioUSDT, 2)}
-                    </p>
+                    <div className="text-white text-sm font-black bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded inline-block text-left">
+                      <PrecioProducto producto={p} />
+                    </div>
                   </div>
                 </button>
                 <div className="px-1">

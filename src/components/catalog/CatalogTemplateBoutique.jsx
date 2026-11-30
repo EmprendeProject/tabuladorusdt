@@ -2,14 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { categoriasRepository } from '../../data/categoriasRepository'
 import Pagination from '../Pagination'
-
-const formatearNumero = (value, digits = 2) => {
-  const num = Number(value) || 0
-  return num.toLocaleString('es-VE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-}
+import PrecioProducto from './PrecioProducto'
 
 const Tab = ({ active, onClick, children, activeColor }) => {
   return (
@@ -233,9 +226,10 @@ const CatalogTemplateBoutique = ({
                       <p className="text-[#111318] text-2xl font-medium tracking-tight font-[Newsreader,serif] truncate">
                         {p.nombre || 'Sin nombre'}
                       </p>
-                      <p className="text-[#111318] text-lg italic font-[Newsreader,serif] shrink-0">
-                        ${formatearNumero(p.precioSugeridoUsd ?? p.precioUSDT, 2)}
-                      </p>
+                      <PrecioProducto
+                        producto={p}
+                        className="text-[#111318] text-lg italic font-[Newsreader,serif] shrink-0 text-right"
+                      />
                     </div>
                   </div>
                 </button>

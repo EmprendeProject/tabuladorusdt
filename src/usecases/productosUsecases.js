@@ -19,6 +19,7 @@ export const guardarCambiosProductos = async ({ productos, idsParaGuardar }) => 
       categoria: producto.categoria,
       imagenes: Array.isArray(producto.imagenes) ? producto.imagenes : (producto.imagenUrl ? [producto.imagenUrl] : []),
       precioUSDT: producto.precioUSDT,
+      precio2: producto.precio2 ?? null,
       profit: producto.profit,
       activo: producto.activo,
       isFixedPrice: producto.isFixedPrice,

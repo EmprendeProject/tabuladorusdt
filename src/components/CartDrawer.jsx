@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useCart } from '../context/CartContext'
+import { precioDe, tienePrecio2 } from '../lib/precios'
 
 const formatearNumero = (value, digits = 2) => {
   const num = Number(value) || 0
@@ -60,9 +61,10 @@ export default function CartDrawer({ open, onClose, whatsappNumber, tasaBCV, acc
       ? `📲 Pedido desde ${tienda}`
       : '📲 Mi pedido'
     const lineas = items.map((item) => {
-      const precio = Number(item.producto.precioSugeridoUsd ?? item.producto.precioUSDT) || 0
-      const subtotal = precio * item.cantidad
-      return `• ${item.producto.nombre || 'Producto'} x${item.cantidad} — $${formatearNumero(subtotal, 2)}`
+      const subtotal = precioDe(item.producto, item.precioN) * item.cantidad
+      // Solo si el producto tiene dos precios indicamos cuál eligió el cliente.
+      const etiqueta = tienePrecio2(item.producto) ? ` (Precio ${item.precioN})` : ''
+      return `• ${item.producto.nombre || 'Producto'}${etiqueta} x${item.cantidad} — $${formatearNumero(subtotal, 2)}`
     })
     const partes = [encabezado, '', ...lineas, '', `Total: $${formatearNumero(totalUSD, 2)}`]
     return partes.join('\n')
@@ -126,11 +128,11 @@ export default function CartDrawer({ open, onClose, whatsappNumber, tasaBCV, acc
                 <span>Tu carrito está vacío</span>
               </div>
             ) : (
-              items.map(({ producto, cantidad }) => {
-                const precio = Number(producto.precioSugeridoUsd ?? producto.precioUSDT) || 0
+              items.map(({ key, producto, cantidad, precioN }) => {
+                const precio = precioDe(producto, precioN)
                 const subtotal = precio * cantidad
                 return (
-                  <div key={producto.id} className="flex gap-3 items-start">
+                  <div key={key} className="flex gap-3 items-start">
                     {/* Miniatura */}
                     <div className="shrink-0 w-16 h-16 rounded-xl overflow-hidden bg-gray-100 border border-gray-100">
                       {producto.imagenUrl ? (
@@ -149,13 +151,15 @@ export default function CartDrawer({ open, onClose, whatsappNumber, tasaBCV, acc
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-gray-900 truncate">{producto.nombre || 'Sin nombre'}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">${formatearNumero(precio, 2)} c/u</div>
+                      <div className="text-xs text-gray-500 mt-0.5">
+                        {tienePrecio2(producto) ? `Precio ${precioN} · ` : ''}${formatearNumero(precio, 2)} c/u
+                      </div>
 
                       {/* Cantidad */}
                       <div className="flex items-center gap-2 mt-2">
                         <button
                           type="button"
-                          onClick={() => cantidad <= 1 ? removeItem(producto.id) : updateCantidad(producto.id, cantidad - 1)}
+                          onClick={() => cantidad <= 1 ? removeItem(key) : updateCantidad(key, cantidad - 1)}
                           className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
                           aria-label="Disminuir cantidad"
                         >
@@ -164,7 +168,7 @@ export default function CartDrawer({ open, onClose, whatsappNumber, tasaBCV, acc
                         <span className="text-sm font-semibold text-gray-800 w-6 text-center">{cantidad}</span>
                         <button
                           type="button"
-                          onClick={() => updateCantidad(producto.id, cantidad + 1)}
+                          onClick={() => updateCantidad(key, cantidad + 1)}
                           className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
                           aria-label="Aumentar cantidad"
                         >

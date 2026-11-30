@@ -1,3 +1,5 @@
+import { normalizarPrecio2 } from './precios';
+
 // Máximo de fotos por producto (mantener en sync con el CHECK en la base de datos).
 export const MAX_PRODUCT_IMAGES = 10;
 
@@ -36,6 +38,7 @@ export const productoFromDb = (row) => {
       return first || String(row.imagenUrl ?? row.imagen_url ?? '').trim();
     })(),
     precioUSDT: typeof precioUSDT === 'string' ? parseFloat(precioUSDT) || 0 : Number(precioUSDT) || 0,
+    precio2: normalizarPrecio2(row.precio2 ?? row.precio_2),
     profit: typeof row.profit === 'string' ? parseFloat(row.profit) || 0 : Number(row.profit) || 0,
     isFixedPrice: row.is_fixed_price !== undefined ? Boolean(row.is_fixed_price) : false,
     activo: row.activo !== undefined ? Boolean(row.activo) : true,
@@ -63,6 +66,10 @@ export const productoToInsertDb = (producto) => {
     destacado: producto?.destacado !== undefined ? Boolean(producto.destacado) : false,
   };
 
+  // Solo se envía si existe: así crear productos no depende de la migración de precio_2.
+  const precio2 = normalizarPrecio2(producto?.precio2);
+  if (precio2 !== null) payload.precio_2 = precio2;
+
   if (producto?.ownerId) payload.owner_id = producto.ownerId;
   if (producto?.tiendaId) payload.tienda_id = producto.tiendaId;
   return payload;
@@ -85,6 +92,7 @@ export const productoToUpdateDb = (cambios) => {
     cambiosDb.imagenes_urls = cambios.imagenUrl ? [String(cambios.imagenUrl)] : null;
   }
   if (cambios?.precioUSDT !== undefined) cambiosDb.precio_usdt = Number(cambios.precioUSDT) || 0;
+  if (cambios?.precio2 !== undefined) cambiosDb.precio_2 = normalizarPrecio2(cambios.precio2);
   if (cambios?.profit !== undefined) cambiosDb.profit = Number(cambios.profit) || 0;
   if (cambios?.isFixedPrice !== undefined) cambiosDb.is_fixed_price = Boolean(cambios.isFixedPrice);
   if (cambios?.activo !== undefined) cambiosDb.activo = Boolean(cambios.activo);

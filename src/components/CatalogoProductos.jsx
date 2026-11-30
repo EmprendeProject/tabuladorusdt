@@ -101,8 +101,8 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName }) => {
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'es'));
   }, [productosConPrecioSugerido]);
 
-  const handleAddToCart = (producto, cantidad) => {
-    addItem(producto, cantidad);
+  const handleAddToCart = (producto, cantidad, precioN) => {
+    addItem(producto, cantidad, precioN);
     setCartOpen(true);
   };
 

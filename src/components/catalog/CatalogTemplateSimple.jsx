@@ -1,14 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Menu, Search } from 'lucide-react'
 import Pagination from '../Pagination'
-
-const formatearNumero = (value, digits = 2) => {
-  const num = Number(value) || 0
-  return num.toLocaleString('es-VE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-}
+import PrecioProducto from './PrecioProducto'
+import { formatearPrecio, precioDe, tienePrecio2 } from '../../lib/precios'
 
 const Tab = ({ active, onClick, children, activeColor }) => {
   return (
@@ -239,12 +233,11 @@ const CatalogTemplateSimple = ({
                     <p className="text-[#181611] text-lg font-light leading-normal" style={{ fontFamily: 'ui-serif, Georgia, Times New Roman, serif' }}>
                       {p.nombre || 'Sin nombre'}
                     </p>
-                    <p
+                    <PrecioProducto
+                      producto={p}
                       className="text-sm font-medium tracking-widest mt-1"
                       style={{ color: accentColor || '#f2a60d' }}
-                    >
-                      ${formatearNumero(p.precioSugeridoUsd ?? p.precioUSDT, 2)}
-                    </p>
+                    />
                   </div>
                 </button>
               ))}
@@ -271,7 +264,8 @@ const CatalogTemplateSimple = ({
             <div className="grid grid-cols-2 gap-8">
               {productosPaginados.map((p) => {
                 const cat = String(p?.categoria || '').trim()
-                const price = `$${formatearNumero(p.precioSugeridoUsd ?? p.precioUSDT, 2)}`
+                const dosPrecios = tienePrecio2(p)
+                const price = `$${formatearPrecio(precioDe(p))}`
                 const meta = cat ? `${cat.toUpperCase()} / ${price}` : price
 
                 return (
@@ -311,7 +305,14 @@ const CatalogTemplateSimple = ({
                         className="text-[#8a7c60] text-xs font-light mt-1 tracking-wider uppercase"
                         style={{ fontFamily: 'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif' }}
                       >
-                        {meta}
+                        {dosPrecios ? (
+                          <>
+                            {cat || null}
+                            <PrecioProducto producto={p} className={cat ? 'mt-1' : ''} />
+                          </>
+                        ) : (
+                          meta
+                        )}
                       </p>
                     </div>
                   </button>

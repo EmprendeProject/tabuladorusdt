@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, DollarSign, ImagePlus, RefreshCw, Trash2, X } from 'lucide-react'
 import { MAX_PRODUCT_IMAGES } from '../lib/productos'
+import { normalizarPrecio2 } from '../lib/precios'
 
 // Cuántas fotos se comprimen/suben a la vez (evita saturar el móvil).
 const UPLOAD_CONCURRENCY = 3
@@ -49,6 +50,8 @@ export default function ProductoFormModal({
   const [nuevaCategoria, setNuevaCategoria] = useState('')
 
   const [precioUSDT, setPrecioUSDT] = useState('')
+  const [tienePrecio2, setTienePrecio2] = useState(false)
+  const [precio2, setPrecio2] = useState('')
   const [profit, setProfit] = useState(40)
   const [isFixedPrice, setIsFixedPrice] = useState(true)
   const [destacado, setDestacado] = useState(false)
@@ -110,6 +113,8 @@ export default function ProductoFormModal({
       setCreandoCategoria(false)
       setNuevaCategoria('')
       setPrecioUSDT(initialData.precioUSDT || '')
+      setTienePrecio2(Boolean(initialData.precio2))
+      setPrecio2(initialData.precio2 ? String(initialData.precio2) : '')
       setProfit(typeof initialData.profit !== 'undefined' ? Number(initialData.profit) : 40)
       setIsFixedPrice(!!initialData.isFixedPrice)
       
@@ -135,6 +140,8 @@ export default function ProductoFormModal({
       setCreandoCategoria(false)
       setNuevaCategoria('')
       setPrecioUSDT('')
+      setTienePrecio2(false)
+      setPrecio2('')
       setProfit(40)
       setIsFixedPrice(true)
       revokePreviews(fotosRef.current)
@@ -262,6 +269,12 @@ export default function ProductoFormModal({
       return
     }
 
+    const precio2Final = tienePrecio2 ? normalizarPrecio2(precio2) : null
+    if (tienePrecio2 && precio2Final === null) {
+      warn('Precio 2', 'Escribe el Precio 2 o desactívalo.')
+      return
+    }
+
     setGuardando(true)
     try {
       await onSubmit({
@@ -278,6 +291,7 @@ export default function ProductoFormModal({
         // Let's pass 'activo' if we have it from initialData, otherwise true.
         activo: initialData ? initialData.activo : true,
         precioUSDT: costoUSDTNum,
+        precio2: precio2Final,
         profit: isFixedPrice ? 0 : (Number(profit) || 0),
         isFixedPrice,
         destacado,
@@ -637,7 +651,7 @@ export default function ProductoFormModal({
                 <div className="flex items-center justify-between">
                   <div>
                     <label className="block text-sm font-medium text-gray-600">
-                      {isFixedPrice ? 'Precio de Venta (USD)' : 'Costo (USDT)'}
+                      {isFixedPrice ? (tienePrecio2 ? 'Precio 1 (USD)' : 'Precio de Venta (USD)') : 'Costo (USDT)'}
                     </label>
                     <p className="text-[10px] text-gray-400">
                       {isFixedPrice ? 'Monto final que verá el cliente' : 'Precio de compra base'}
@@ -651,7 +665,8 @@ export default function ProductoFormModal({
                       type="text"
                       value={precioUSDT}
                       onChange={(e) => {
-                        const value = e.target.value
+                        // El teclado del iPhone en español escribe coma decimal.
+                        const value = e.target.value.replace(',', '.')
                         if (value === '' || /^\d*\.?\d*$/.test(value)) setPrecioUSDT(value)
                       }}
                       placeholder="0.00"
@@ -714,13 +729,66 @@ export default function ProductoFormModal({
                   </>
                 )}
 
+                {/* Segundo precio (opcional) */}
+                <div className="pt-4 space-y-4 border-t border-gray-100">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-medium text-gray-600">Agregar un segundo precio</div>
+                      <p className="text-[10px] text-gray-400">El cliente verá Precio 1 y Precio 2, y elige uno</p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={tienePrecio2}
+                      aria-label="Agregar un segundo precio"
+                      onClick={() => setTienePrecio2((v) => !v)}
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${tienePrecio2 ? 'bg-neutral-900' : 'bg-neutral-300'}`}
+                    >
+                      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${tienePrecio2 ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                    </button>
+                  </div>
+
+                  {tienePrecio2 ? (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label htmlFor="producto-precio-2" className="block text-sm font-medium text-gray-600">Precio 2 (USD)</label>
+                        <p className="text-[10px] text-gray-400">
+                          {isFixedPrice ? 'Monto final que verá el cliente' : 'Monto fijo: no cambia con las tasas'}
+                        </p>
+                      </div>
+                      <div className="relative w-32">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                        <input
+                          id="producto-precio-2"
+                          className="w-full pl-7 pr-3 py-2 rounded-xl border-gray-200 bg-white text-right font-semibold"
+                          inputMode="decimal"
+                          type="text"
+                          value={precio2}
+                          onChange={(e) => {
+                            const value = e.target.value.replace(',', '.')
+                            if (value === '' || /^\d*\.?\d*$/.test(value)) setPrecio2(value)
+                          }}
+                          placeholder="0.00"
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
                 <div className="pt-4 flex items-center justify-between border-t border-gray-100">
-                  <span className="text-base font-bold text-gray-800">Precio de Venta:</span>
+                  <span className="text-base font-bold text-gray-800">{tienePrecio2 ? 'Precio 1:' : 'Precio de Venta:'}</span>
                   <div className="text-right">
                     <div className="text-2xl font-black text-emerald-500">${formatMoney(precioVentaUsd)}</div>
                     <div className="text-[11px] text-gray-400 font-medium uppercase tracking-wider">Monto final sugerido</div>
                   </div>
                 </div>
+
+                {tienePrecio2 ? (
+                  <div className="flex items-center justify-between">
+                    <span className="text-base font-bold text-gray-800">Precio 2:</span>
+                    <div className="text-2xl font-black text-emerald-500">${formatMoney(normalizarPrecio2(precio2) || 0)}</div>
+                  </div>
+                ) : null}
               </div>
             </section>
           </main>

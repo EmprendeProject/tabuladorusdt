@@ -9,6 +9,7 @@ export const CSV_COLUMNS = [
   'precio_usdt',
   'profit_porcentaje',
   'precio_fijo',
+  'precio_2',
   'visible',
   'destacado',
   'imagen_1',
