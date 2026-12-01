@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase } from '../lib/supabase'
 import { chunk, fetchAllRows } from '../lib/supabasePaging'
 
 const BUCKET = 'payment-proofs'
@@ -116,12 +116,7 @@ export const solicitudesPagoRepository = {
   },
 
   async getMyLatestSolicitud() {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) throw new Error('No hay sesión activa.')
 
     const { data, error } = await supabase
@@ -137,12 +132,7 @@ export const solicitudesPagoRepository = {
   },
 
   async getMyPendingSolicitud() {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) throw new Error('No hay sesión activa.')
 
     const { data, error } = await supabase

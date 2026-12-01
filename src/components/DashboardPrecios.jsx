@@ -12,9 +12,16 @@ import GestionCategoriasModal from './GestionCategoriasModal';
 import ToastStack from './ToastStack';
 import { TOAST_TYPE, useToasts } from '../hooks/useToasts';
 import { tienePrecio2 } from '../lib/precios';
+import { ProductListSkeleton } from './Skeletons';
 
 const formatearUsd = (n) => (Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatearBs = (n) => (parseFloat(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Muestra la última tasa conocida mientras se actualiza; skeleton solo si aún no hay ninguna.
+const TasaValor = ({ value, cargando }) => {
+  if (value) return formatearBs(value)
+  return cargando ? <span className="skeleton skeleton-dark block h-8 w-24 rounded-lg" /> : '—'
+}
 
 // Interruptor "visible en el catálogo".
 const VisibleSwitch = ({ isVisible, onClick }) => (
@@ -358,17 +365,6 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
     });
   }, [productosRecientes, searchQuery, categoriaFiltro]);
 
-  if (cargandoProductos) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh] bg-neutral-50">
-        <div className="text-center">
-          <RefreshCw className="animate-spin mx-auto mb-3 text-neutral-400" size={28} />
-          <p className="text-sm text-neutral-500">Cargando productos…</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
@@ -430,7 +426,11 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-400">Tasas del día</p>
-              <p className="mt-0.5 text-xs text-neutral-500">{productos.length} producto{productos.length === 1 ? '' : 's'} en este catálogo</p>
+              {cargandoProductos && productos.length === 0 ? (
+                <div className="skeleton skeleton-dark mt-1.5 h-3 w-40 rounded" />
+              ) : (
+                <p className="mt-0.5 text-xs text-neutral-500">{productos.length} producto{productos.length === 1 ? '' : 's'} en este catálogo</p>
+              )}
             </div>
             <button
               type="button"
@@ -446,13 +446,13 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
             <div className="pr-4">
               <p className="text-xs text-neutral-400">BCV</p>
               <p className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight">
-                {cargandoBCV ? '…' : formatearBs(tasaBCV)}
+                <TasaValor value={tasaBCV} cargando={cargandoBCV} />
               </p>
             </div>
             <div className="pl-4">
               <p className="text-xs text-neutral-400">USDT</p>
               <p className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight">
-                {cargandoUSDT ? '…' : formatearBs(tasaUSDT)}
+                <TasaValor value={tasaUSDT} cargando={cargandoUSDT} />
               </p>
             </div>
           </div>
@@ -566,7 +566,9 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
 
         {/* Lista */}
         <section id="productos" className="mt-4">
-          {productos.length === 0 ? (
+          {cargandoProductos && productos.length === 0 ? (
+            <ProductListSkeleton grid={productosView === 'grid'} />
+          ) : productos.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center">
               <Package size={28} className="mx-auto text-neutral-300" />
               <p className="mt-3 font-semibold text-neutral-900">Aún no tienes productos</p>

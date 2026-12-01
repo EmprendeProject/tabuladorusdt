@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Copy, Loader2, MoveRight } from 'lucide-react'
 import { productosRepository } from '../../data/productosRepository'
+import { ProductListSkeleton } from '../Skeletons'
 import { copiarProductosEntreCatalogos, moverProductosEntreCatalogos } from '../../usecases/catalogosUsecases'
 
 const selectClass = 'mt-1 w-full h-10 px-3 border border-gray-200 rounded-xl text-sm bg-white'
@@ -182,7 +183,7 @@ export default function DuplicarProductosPanel({ ownerId, catalogos, defaultFrom
             </button>
           </div>
           <div className="max-h-64 overflow-y-auto divide-y divide-gray-50">
-            {cargandoProductos ? <div className="p-3 text-sm text-gray-500">Cargando…</div> : null}
+            {cargandoProductos ? <ProductListSkeleton rows={3} /> : null}
             {!cargandoProductos && !visibles.length ? <div className="p-3 text-sm text-gray-500">Sin productos.</div> : null}
             {visibles.map((p) => (
               <label key={p.id} className="flex items-center gap-3 p-2.5 text-sm hover:bg-gray-50">

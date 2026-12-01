@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase, supabasePublic } from '../lib/supabase'
 import { productoFromDb, productoToInsertDb, productoToUpdateDb } from '../lib/productos'
 
 export const PRODUCTOS_EVENT = {
@@ -71,7 +71,7 @@ export const productosRepository = {
 
   async listPublic(ownerId, { tiendaId } = {}) {
     const runQuery = async (fields, from, to, filterActivo) => {
-      let q = supabase.from('productos').select(fields.join(','))
+      let q = supabasePublic.from('productos').select(fields.join(','))
       if (filterActivo) q = q.eq('activo', true)
       if (ownerId) q = q.eq('owner_id', ownerId)
       if (tiendaId) q = q.eq('tienda_id', tiendaId)
@@ -173,8 +173,7 @@ export const productosRepository = {
 
     // Si no vino owner_id explícito, intentamos inferirlo de la sesión.
     if (!payload.owner_id) {
-      const { data: authData } = await supabase.auth.getUser()
-      const uid = authData?.user?.id
+      const uid = (await getSessionUser())?.id
       if (uid) payload.owner_id = uid
     }
 
@@ -360,8 +359,9 @@ export const productosRepository = {
     return data?.length || 0
   },
 
-  subscribe(onEvent) {
-    const channel = supabase
+  subscribe(onEvent, { publico = false } = {}) {
+    const client = publico ? supabasePublic : supabase
+    const channel = client
       .channel('productos-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, (payload) => {
         if (typeof onEvent !== 'function') return
@@ -389,7 +389,7 @@ export const productosRepository = {
       .subscribe()
 
     return () => {
-      supabase.removeChannel(channel)
+      client.removeChannel(channel)
     }
   },
 }

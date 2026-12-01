@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase, supabasePublic } from '../lib/supabase'
 import { slugifyHandle } from '../lib/slug'
 
 export const RESERVED_HANDLES = new Set([
@@ -53,15 +53,6 @@ const mapTienda = (row) => {
   }
 }
 
-const getSessionUser = async () => {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-  if (error) throw error
-  return user || null
-}
-
 const toFriendlyTiendaError = (error) => {
   const msg = String(error?.message || '')
   if (msg.includes('LIMITE_CATALOGOS')) {
@@ -85,7 +76,7 @@ export const tiendasRepository = {
   async getByHandle(handle) {
     const h = normalizeHandle(handle)
 
-    const { data, error } = await supabase
+    const { data, error } = await supabasePublic
       .from('tiendas')
       .select(TIENDA_FIELDS)
       .ilike('handle', h)
@@ -99,7 +90,7 @@ export const tiendasRepository = {
   async listPublicByIds(ids) {
     const list = (ids || []).filter(Boolean)
     if (!list.length) return []
-    const { data, error } = await supabase.from('tiendas').select(TIENDA_FIELDS).in('id', list)
+    const { data, error } = await supabasePublic.from('tiendas').select(TIENDA_FIELDS).in('id', list)
     if (error) throw error
     const byId = new Map((data || []).map((row) => [row.id, mapTienda(row)]))
     return list.map((id) => byId.get(id)).filter(Boolean)

@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase } from '../lib/supabase'
 
 const mapRows = (rows) => (rows || []).filter(Boolean)
 
@@ -38,9 +38,7 @@ export const categoriasRepository = {
     const clean = String(nombre || '').trim()
     if (!clean) throw new Error('El nombre de la categoría es requerido')
 
-    const { data: userData, error: userError } = await supabase.auth.getUser()
-    if (userError) throw userError
-    const userId = userData?.user?.id
+    const userId = (await getSessionUser())?.id
     if (!userId) throw new Error('No hay sesión activa. Inicia sesión para crear categorías.')
 
     // En esquema multiusuario, `owner_id` es requerido por RLS.

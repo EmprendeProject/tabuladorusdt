@@ -1,13 +1,8 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase } from '../lib/supabase'
 
 export const adminRepository = {
   async isSuperadmin() {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) return false
 
     const { data, error } = await supabase

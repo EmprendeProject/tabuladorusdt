@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthSession } from '../hooks/useAuthSession'
+import { CardPageSkeleton } from '../components/Skeletons'
 
 function formatUsd(value) {
   const n = Number(value)
@@ -53,11 +54,7 @@ export default function PaymentThanksPage() {
   }, [])
 
   if (cargando) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-6 text-gray-500 font-[Manrope]">
-        Cargando…
-      </div>
-    )
+    return <CardPageSkeleton />
   }
 
   if (!session) {

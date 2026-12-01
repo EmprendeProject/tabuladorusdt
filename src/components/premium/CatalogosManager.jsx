@@ -6,6 +6,7 @@ import { eliminarCatalogo } from '../../usecases/catalogosUsecases'
 import PremiumUpsell from './PremiumUpsell'
 import PremiumBadge from './PremiumBadge'
 import DuplicarProductosPanel from './DuplicarProductosPanel'
+import { CardListSkeleton } from '../Skeletons'
 
 const inputClass =
   'mt-1 w-full h-10 px-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-gray-900/10 focus:border-gray-400'
@@ -155,7 +156,7 @@ export default function CatalogosManager({ ownerId, catalogosApi, premium, maxCa
 
       <div className="space-y-3">
         {cargando && !catalogos.length ? (
-          <div className="text-sm text-gray-500">Cargando…</div>
+          <CardListSkeleton rows={2} />
         ) : null}
 
         {catalogos.map((c) => {

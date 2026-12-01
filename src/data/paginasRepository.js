@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase, supabasePublic } from '../lib/supabase'
 import { RESERVED_HANDLES, tiendasRepository } from './tiendasRepository'
 
 export const PAGINA_TIPOS = {
@@ -45,9 +45,7 @@ const toFriendlyPaginaError = (error) => {
 }
 
 const getUserId = async () => {
-  const { data, error } = await supabase.auth.getUser()
-  if (error) throw error
-  return data?.user?.id || null
+  return (await getSessionUser())?.id || null
 }
 
 const validateSlug = (slug) => {
@@ -90,7 +88,7 @@ export const paginasRepository = {
   async getPublicBySlug(slug) {
     const s = tiendasRepository.normalizeHandle(slug)
     if (!s) return null
-    const { data, error } = await supabase
+    const { data, error } = await supabasePublic
       .from('paginas')
       .select(FIELDS)
       .ilike('slug', s)

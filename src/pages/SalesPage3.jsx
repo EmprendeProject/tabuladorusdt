@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, Star, ArrowRight, Zap, Globe, ShieldCheck, Rocket, RefreshCw, Palette } from 'lucide-react'
 import logoNegro from '../assets/cataly logo negro.png' // Assuming there is a dark logo, otherwise use text or filter
-import banner from '../assets/banner para webs.png'
+import banner from '../assets/banner-webs.webp'
 
 // Using the requested blue #1840f5
 const ACCENT_BLUE = '#1840f5'
@@ -92,7 +92,7 @@ export default function SalesPage3() {
 
           {/* Hero App Preview Banner */}
           <div className="w-full max-w-6xl mx-auto mt-16 relative z-10 select-none pointer-events-none animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-              <img src={banner} alt="Vista previa de Cataly" className="w-full h-auto drop-shadow-2xl rounded-xl border border-gray-200/60" />
+              <img src={banner} width="1260" height="624" alt="Vista previa de Cataly" className="w-full h-auto drop-shadow-2xl rounded-xl border border-gray-200/60" />
           </div>
         </section>
 

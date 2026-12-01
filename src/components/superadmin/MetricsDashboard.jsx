@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, MessageCircle, RefreshCw } from 'lucide-r
 import { computeMetrics, formatInt, formatPct, formatUsd, monthLabel } from '../../lib/adminMetrics'
 import { getPlanLabel } from '../../data/pricingPlans'
 import { ColumnChart, HBarList, SegmentedBar } from './Charts'
+import { MetricsSkeleton } from '../Skeletons'
 
 // Colores de la paleta validada para Estándar vs Pro (identidad, no estado).
 const TIER_COLORS = {
@@ -65,7 +66,7 @@ export default function MetricsDashboard({ accounts, payments, loading, error, o
   const firstMonth = m.monthlyRevenue.find((x) => x.value > 0)
 
   if (loading && !accounts.length) {
-    return <div className="p-6 text-sm text-neutral-500">Calculando métricas…</div>
+    return <MetricsSkeleton />
   }
 
   return (

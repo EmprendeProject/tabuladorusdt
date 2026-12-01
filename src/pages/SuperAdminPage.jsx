@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -20,8 +20,10 @@ import { suscripcionesRepository } from '../data/suscripcionesRepository'
 import { PRICING_PLANS, getPricingPlanById, getPlanLabel } from '../data/pricingPlans'
 import { TIERS } from '../lib/planFeatures'
 import { solicitudesPagoRepository } from '../data/solicitudesPagoRepository'
-import MetricsDashboard from '../components/superadmin/MetricsDashboard'
+import { CardListSkeleton, MetricsSkeleton, SuperAdminSkeleton } from '../components/Skeletons'
 import { formatInt, formatUsd } from '../lib/adminMetrics'
+
+const MetricsDashboard = lazy(() => import('../components/superadmin/MetricsDashboard'))
 
 const DAY = 24 * 60 * 60 * 1000
 const PAGE = 50
@@ -458,11 +460,7 @@ export default function SuperAdminPage() {
   }
 
   if (cargando) {
-    return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6 text-neutral-600">
-        Cargando…
-      </div>
-    )
+    return <SuperAdminSkeleton />
   }
 
   if (!session) {
@@ -471,11 +469,7 @@ export default function SuperAdminPage() {
 
   // Mientras validamos el rol, mostramos skeleton simple.
   if (isSuperadmin === null) {
-    return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6 text-neutral-600">
-        Verificando acceso…
-      </div>
-    )
+    return <SuperAdminSkeleton />
   }
 
   if (isSuperadmin === false) {
@@ -565,7 +559,9 @@ export default function SuperAdminPage() {
         </div>
 
         {tab === 'metricas' ? (
-          <MetricsDashboard accounts={accounts} payments={approvedPayments} loading={loading} error={error} onReload={reload} />
+          <Suspense fallback={<MetricsSkeleton />}>
+            <MetricsDashboard accounts={accounts} payments={approvedPayments} loading={loading} error={error} onReload={reload} />
+          </Suspense>
         ) : tab === 'usuarios' ? (
           <>
             {/* Resumen */}
@@ -634,7 +630,7 @@ export default function SuperAdminPage() {
             {/* Lista */}
             <div className="flex flex-col gap-2.5 p-4 pb-28">
               {loading && !accounts.length ? (
-                <div className="text-neutral-500 text-sm">Cargando cuentas…</div>
+                <CardListSkeleton rows={5} />
               ) : filtered.length === 0 ? (
                 <div className="text-neutral-500 text-sm">No hay resultados.</div>
               ) : (
@@ -727,7 +723,7 @@ export default function SuperAdminPage() {
 
             <div className="flex flex-col gap-2.5 p-4 pb-28">
               {paymentsLoading ? (
-                <div className="text-neutral-500 text-sm">Cargando cobros…</div>
+                <CardListSkeleton rows={3} />
               ) : payments.length === 0 ? (
                 <div className="text-neutral-500 text-sm">No hay solicitudes pendientes.</div>
               ) : (

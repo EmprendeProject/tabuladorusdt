@@ -53,20 +53,20 @@ export const useTasas = () => {
 
       // Intentar usar valor en caché como fallback
       const cached = getCachedValue(CACHE_KEY_BCV)
-      if (cached && !tasaBCV) {
+      if (cached) {
         console.log('Usando tasa BCV en caché:', cached)
-        setTasaBCV(cached.toFixed(2))
+        setTasaBCV((prev) => prev || cached.toFixed(2))
       }
 
       // Si es el primer intento y no hay caché, reintentar después de 5 segundos
-      if (!isRetry && !cached && !tasaBCV) {
+      if (isRetry !== true && !cached) {
         console.log('Reintentando obtener tasa BCV en 5 segundos...')
         setTimeout(() => refrescarBCV(true), 5000)
       }
     } finally {
       setCargandoBCV(false)
     }
-  }, [tasaBCV])
+  }, [])
 
   const refrescarUSDT = useCallback(async (isRetry = false) => {
     setCargandoUSDT(true)
@@ -81,20 +81,20 @@ export const useTasas = () => {
 
       // Intentar usar valor en caché como fallback
       const cached = getCachedValue(CACHE_KEY_USDT)
-      if (cached && !tasaUSDT) {
+      if (cached) {
         console.log('Usando tasa USDT en caché:', cached)
-        setTasaUSDT(cached.toFixed(2))
+        setTasaUSDT((prev) => prev || cached.toFixed(2))
       }
 
       // Si es el primer intento y no hay caché, reintentar después de 5 segundos
-      if (!isRetry && !cached && !tasaUSDT) {
+      if (isRetry !== true && !cached) {
         console.log('Reintentando obtener tasa USDT en 5 segundos...')
         setTimeout(() => refrescarUSDT(true), 5000)
       }
     } finally {
       setCargandoUSDT(false)
     }
-  }, [tasaUSDT])
+  }, [])
 
   useEffect(() => {
     // Carga inicial

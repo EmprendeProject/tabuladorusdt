@@ -6,6 +6,7 @@ import { MAX_PAGINAS_POR_TIPO } from '../../lib/planFeatures'
 import { defaultContenido } from '../../lib/paginas'
 import PremiumUpsell from './PremiumUpsell'
 import PaginaEditor from './PaginaEditor'
+import { CardListSkeleton } from '../Skeletons'
 
 const TIPOS = [
   {
@@ -96,13 +97,9 @@ export default function PaginasManager({ ownerId, premium, catalogos, publicBase
       ) : null}
 
       {error ? <div className="text-sm text-rose-600">{error}</div> : null}
-      {cargando ? (
-        <div className="flex items-center gap-2 text-sm text-gray-500">
-          <Loader2 size={16} className="animate-spin" /> Cargando…
-        </div>
-      ) : null}
+      {cargando ? <CardListSkeleton /> : null}
 
-      {TIPOS.map(({ tipo, icon, desc }) => {
+      {!cargando && TIPOS.map(({ tipo, icon, desc }) => {
         const delTipo = paginas.filter((p) => p.tipo === tipo)
         const canCreate = premium && delTipo.length < MAX_PAGINAS_POR_TIPO[tipo]
         return (

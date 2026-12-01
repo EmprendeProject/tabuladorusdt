@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase, supabasePublic } from '../lib/supabase'
 import { normalizeTier } from '../lib/planFeatures'
 import { fetchAllRows } from '../lib/supabasePaging'
 
@@ -144,12 +144,7 @@ export const suscripcionesRepository = {
   },
 
   async getMyStatus() {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) throw new Error('No hay sesión activa.')
 
     const { data, error } = await supabase
@@ -184,7 +179,7 @@ export const suscripcionesRepository = {
 
     // Requiere crear la función SQL `public.is_catalog_active(uuid)`.
     // Si no existe aún, devolvemos null para no romper el catálogo público.
-    const { data, error } = await supabase.rpc('is_catalog_active', { p_owner_id: id })
+    const { data, error } = await supabasePublic.rpc('is_catalog_active', { p_owner_id: id })
     if (error) {
       const msg = String(error?.message || '').toLowerCase()
       const code = String(error?.code || '')
@@ -202,7 +197,7 @@ export const suscripcionesRepository = {
     const id = String(tiendaId || '').trim()
     if (!id) return this.getCatalogAccessForOwner(ownerId)
 
-    const { data, error } = await supabase.rpc('is_tienda_active', { p_tienda_id: id })
+    const { data, error } = await supabasePublic.rpc('is_tienda_active', { p_tienda_id: id })
     if (error) {
       const msg = String(error?.message || '').toLowerCase()
       const code = String(error?.code || '')

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, Star, ArrowRight, Zap, Globe, ShieldCheck, Rocket, RefreshCw, Palette } from 'lucide-react'
 import logoNegro from '../assets/cataly logo negro.png' // Assuming there is a dark logo, otherwise use text or filter
-import banner from '../assets/banner para webs.png'
+import banner from '../assets/banner-webs.webp'
 
 // Using the requested green #dbec69
 const ACCENT_GREEN = '#dbec69'
@@ -192,7 +192,7 @@ export default function SalesPage2() {
 
         {/* Banner Final */}
         <div className="w-full max-w-6xl mx-auto mt-20 mb-[-5rem] relative z-10 select-none pointer-events-none">
-            <img src={banner} alt="Banner Promocional" className="w-full h-auto drop-shadow-xl" />
+            <img src={banner} width="1260" height="624" alt="Banner Promocional" className="w-full h-auto drop-shadow-xl" />
         </div>
 
       </main>

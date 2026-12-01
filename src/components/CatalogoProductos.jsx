@@ -3,7 +3,7 @@ import { CATALOG_TEMPLATES } from '../data/catalogSettingsRepository';
 import { useCatalogTemplate } from '../hooks/useCatalogTemplate';
 import { useProductos } from '../hooks/useProductos';
 import { useTasas } from '../hooks/useTasas';
-import { perfilesRepository } from '../data/perfilesRepository';
+import { CatalogoSkeleton } from './Skeletons';
 
 import CatalogTemplateSimple from './catalog/CatalogTemplateSimple';
 import CatalogTemplateBoutique from './catalog/CatalogTemplateBoutique';
@@ -16,27 +16,16 @@ import CartFab from './CartFab';
 import { CartProvider, useCart } from '../context/CartContext';
 
 // Inner component that consumes CartContext
-const CatalogoProductosInner = ({ ownerId, tiendaId, brandName }) => {
+const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', ready = true }) => {
   const [query, setQuery] = useState('');
   const [categoriaActiva, setCategoriaActiva] = useState('');
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const whatsappNumber = String(telefono || '').replace(/\D/g, '');
   const { productos, cargando, error, recargar } = useProductos({ scope: 'public', ownerId, tiendaId });
-  const { catalogTemplate, logoUrl, accentColor, mostrarPrecioBs } = useCatalogTemplate({ ownerId, tiendaId });
+  const { catalogTemplate, logoUrl, accentColor, mostrarPrecioBs, cargando: cargandoTema } = useCatalogTemplate({ ownerId, tiendaId, publico: true });
   const { tasaBCV, tasaUSDT } = useTasas();
   const { addItem } = useCart();
-
-  // Fetch the store owner's WhatsApp number for the cart
-  useEffect(() => {
-    if (!ownerId) return;
-    perfilesRepository.getPublicContactByUserId(ownerId)
-      .then((contact) => {
-        const digits = String(contact?.telefono || '').replace(/\D/g, '');
-        setWhatsappNumber(digits);
-      })
-      .catch(() => {});
-  }, [ownerId]);
 
   useEffect(() => {
     if (
@@ -135,6 +124,9 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName }) => {
             ? CatalogTemplateUrbanStreet
             : CatalogTemplateSimple;
 
+  // Primera carga: skeleton hasta tener acceso, tema y productos (así no se ve otro tema un instante).
+  if (!ready || cargandoTema || (cargando && productos.length === 0)) return <CatalogoSkeleton />;
+
   return (
     <>
       <Template {...templateProps} />
@@ -167,9 +159,9 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName }) => {
   );
 };
 
-const CatalogoProductos = ({ ownerId, tiendaId, brandName } = {}) => (
+const CatalogoProductos = ({ ownerId, tiendaId, brandName, telefono, ready } = {}) => (
   <CartProvider>
-    <CatalogoProductosInner ownerId={ownerId} tiendaId={tiendaId} brandName={brandName} />
+    <CatalogoProductosInner ownerId={ownerId} tiendaId={tiendaId} brandName={brandName} telefono={telefono} ready={ready} />
   </CartProvider>
 );
 

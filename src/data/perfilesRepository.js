@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase, supabasePublic } from '../lib/supabase'
 
 const normalizeTelefono = (telefono) => {
   return String(telefono || '').replace(/\D/g, '')
@@ -6,12 +6,7 @@ const normalizeTelefono = (telefono) => {
 
 export const perfilesRepository = {
   async getMine() {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) return null
 
     const { data, error } = await supabase
@@ -33,12 +28,7 @@ export const perfilesRepository = {
   },
 
   async upsertMine({ nombreCompleto, telefono, direccion, mapsUrl }) {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) throw new Error('No hay sesión activa.')
 
     const payload = {
@@ -91,7 +81,7 @@ export const perfilesRepository = {
 
     // 1) Preferido: tabla pública de contactos para el catálogo.
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabasePublic
         .from('catalog_contactos')
         .select('owner_id,telefono,direccion,maps_url')
         .eq('owner_id', id)
@@ -111,7 +101,7 @@ export const perfilesRepository = {
 
     // 2) Fallback: leer desde perfiles (solo funcionará si tus policies permiten lectura pública).
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabasePublic
         .from('perfiles')
         .select('user_id,telefono,direccion')
         .eq('user_id', id)
@@ -126,12 +116,7 @@ export const perfilesRepository = {
   },
 
   async getMyCatalogContact() {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError) throw authError
+    const user = await getSessionUser()
     if (!user) return null
 
     try {

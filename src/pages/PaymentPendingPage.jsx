@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { solicitudesPagoRepository } from '../data/solicitudesPagoRepository'
 import { suscripcionesRepository } from '../data/suscripcionesRepository'
+import { CardPageSkeleton } from '../components/Skeletons'
 
 export default function PaymentPendingPage() {
   const navigate = useNavigate()
@@ -53,11 +54,7 @@ export default function PaymentPendingPage() {
   }, [checkStatus, session?.user?.id])
 
   if (cargando) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-6 text-gray-500 font-[Manrope]">
-        Cargando…
-      </div>
-    )
+    return <CardPageSkeleton />
   }
 
   if (!session) {

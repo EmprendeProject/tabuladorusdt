@@ -4,7 +4,7 @@ import {
   DEFAULT_CATALOG_TEMPLATE,
 } from '../data/catalogSettingsRepository'
 
-export const useCatalogTemplate = ({ enableSave = false, ownerId, tiendaId } = {}) => {
+export const useCatalogTemplate = ({ enableSave = false, ownerId, tiendaId, publico = false } = {}) => {
   const [catalogTemplate, setCatalogTemplate] = useState(DEFAULT_CATALOG_TEMPLATE)
   const [logoUrl, setLogoUrl] = useState(null)
   const [accentColor, setAccentColor] = useState(null)
@@ -16,10 +16,13 @@ export const useCatalogTemplate = ({ enableSave = false, ownerId, tiendaId } = {
   useEffect(() => {
     let mounted = true
 
+    // En el panel esperamos a saber qué catálogo está activo (evita consultas de más).
+    if (enableSave && !tiendaId) return undefined
+
     setCargando(true)
 
     catalogSettingsRepository
-      .fetchTemplate({ ownerId, tiendaId })
+      .fetchTemplate({ ownerId, tiendaId, publico })
       .then((data) => {
         if (!mounted) return
         setCatalogTemplate(data.template)
@@ -40,6 +43,7 @@ export const useCatalogTemplate = ({ enableSave = false, ownerId, tiendaId } = {
     const unsubscribe = tiendaId
       ? catalogSettingsRepository.subscribeTemplate({
         tiendaId,
+        publico,
         onChange: (next) => {
           setCatalogTemplate(next.template)
           setLogoUrl(next.logoUrl)
@@ -53,7 +57,7 @@ export const useCatalogTemplate = ({ enableSave = false, ownerId, tiendaId } = {
       mounted = false
       unsubscribe?.()
     }
-  }, [ownerId, tiendaId])
+  }, [enableSave, ownerId, publico, tiendaId])
 
   const guardar = async (nextTemplate) => {
     if (!enableSave) return

@@ -60,7 +60,7 @@ export const useProductos = ({ scope, ownerId, tiendaId } = {}) => {
       } else if (event.type === PRODUCTOS_EVENT.DELETE) {
         setProductos((prev) => prev.filter((p) => p.id !== event.id))
       }
-    })
+    }, { publico: scope === 'public' })
 
     return () => {
       globalThis.removeEventListener?.(PRODUCTOS_CHANGED_EVENT, onChanged)

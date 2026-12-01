@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { getSessionUser, supabase, supabasePublic } from '../lib/supabase'
 
 export const CATALOG_TEMPLATES = {
   SIMPLE: 'simple',
@@ -61,14 +61,7 @@ const toFriendlyCatalogSettingsError = (error) => {
   return error
 }
 
-const getOwnerIdFromSession = async () => {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-  if (error) throw error
-  return user?.id || null
-}
+const getOwnerIdFromSession = async () => (await getSessionUser())?.id || null
 
 const SETTINGS_FIELDS = 'owner_id,tienda_id,catalog_template,logo_url,accent_color,mostrar_precio_bs'
 
@@ -107,12 +100,14 @@ const upsertSettings = async (fields, { ownerId, tiendaId } = {}) => {
 }
 
 export const catalogSettingsRepository = {
-  async fetchTemplate({ ownerId, tiendaId } = {}) {
+  // `publico`: lectura desde el catálogo (no depende de la sesión del visitante).
+  async fetchTemplate({ ownerId, tiendaId, publico = false } = {}) {
+    const client = publico ? supabasePublic : supabase
     const effectiveOwnerId = ownerId || (await getOwnerIdFromSession())
     const effectiveTiendaId = await resolveTiendaId({ ownerId: effectiveOwnerId, tiendaId })
     if (!effectiveTiendaId) return mapSettings(null)
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('catalog_settings')
       .select(SETTINGS_FIELDS)
       .eq('tienda_id', effectiveTiendaId)
@@ -157,11 +152,12 @@ export const catalogSettingsRepository = {
     )
   },
 
-  subscribeTemplate({ tiendaId, onChange } = {}) {
+  subscribeTemplate({ tiendaId, onChange, publico = false } = {}) {
+    const client = publico ? supabasePublic : supabase
     const id = String(tiendaId || '').trim()
     if (!id) return () => { }
 
-    const channel = supabase
+    const channel = client
       .channel(`catalog-settings-realtime-${id}`)
       .on(
         'postgres_changes',
@@ -173,7 +169,7 @@ export const catalogSettingsRepository = {
       .subscribe()
 
     return () => {
-      supabase.removeChannel(channel)
+      client.removeChannel(channel)
     }
   },
 }
