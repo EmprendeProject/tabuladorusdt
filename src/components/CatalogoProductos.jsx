@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CATALOG_TEMPLATES } from '../data/catalogSettingsRepository';
+import { slugCategoria } from '../lib/slug';
 import { useCatalogTemplate } from '../hooks/useCatalogTemplate';
 import { useProductos } from '../hooks/useProductos';
 import { useTasas } from '../hooks/useTasas';
@@ -16,9 +17,22 @@ import CartFab from './CartFab';
 import { CartProvider, useCart } from '../context/CartContext';
 
 // Inner component that consumes CartContext
-const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', ready = true }) => {
+const CatalogoProductosInner = ({
+  ownerId,
+  tiendaId,
+  brandName,
+  telefono = '',
+  ready = true,
+  categoriaSlug,
+  onCategoriaSlugChange,
+}) => {
   const [query, setQuery] = useState('');
-  const [categoriaActiva, setCategoriaActiva] = useState('');
+  // La categoría vive en el link (cataly.shop/tienda/zapatos) cuando quien nos usa lo maneja;
+  // si no, se guarda aquí.
+  const [categoriaLocal, setCategoriaLocal] = useState('');
+  const controlado = typeof onCategoriaSlugChange === 'function';
+  // Normalizado: /tienda/Zapatos o /tienda/Ropa%20de%20Niños también funcionan.
+  const slugActivo = slugCategoria(controlado ? categoriaSlug : categoriaLocal);
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const whatsappNumber = String(telefono || '').replace(/\D/g, '');
@@ -26,18 +40,6 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', r
   const { catalogTemplate, logoUrl, accentColor, mostrarPrecioBs, cargando: cargandoTema } = useCatalogTemplate({ ownerId, tiendaId, publico: true });
   const { tasaBCV, tasaUSDT } = useTasas();
   const { addItem } = useCart();
-
-  useEffect(() => {
-    if (
-      catalogTemplate !== CATALOG_TEMPLATES.MODERN &&
-      catalogTemplate !== CATALOG_TEMPLATES.HEAVY &&
-      catalogTemplate !== CATALOG_TEMPLATES.SIMPLE
-    ) {
-      Promise.resolve().then(() => {
-        setCategoriaActiva('');
-      });
-    }
-  }, [catalogTemplate]);
 
   const tasaBCVNum = useMemo(() => parseFloat(tasaBCV) || 0, [tasaBCV]);
   const tasaUSDTNum = useMemo(() => parseFloat(tasaUSDT) || 0, [tasaUSDT]);
@@ -58,26 +60,6 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', r
     });
   }, [productos, tasaBCVNum, tasaUSDTNum]);
 
-  const productosFiltradosConPrecioSugerido = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const cat = String(categoriaActiva || '').trim().toLowerCase();
-    const supportsCategoryFilter =
-      catalogTemplate === CATALOG_TEMPLATES.MODERN ||
-      catalogTemplate === CATALOG_TEMPLATES.HEAVY ||
-      catalogTemplate === CATALOG_TEMPLATES.SIMPLE ||
-      catalogTemplate === CATALOG_TEMPLATES.URBAN_STREET;
-
-    return productosConPrecioSugerido.filter((p) => {
-      const nombre = String(p?.nombre || '').toLowerCase();
-      if (q && !nombre.includes(q)) return false;
-      if (supportsCategoryFilter && cat) {
-        const pc = String(p?.categoria || '').trim().toLowerCase();
-        if (pc !== cat) return false;
-      }
-      return true;
-    });
-  }, [productosConPrecioSugerido, query, categoriaActiva, catalogTemplate]);
-
   const categorias = useMemo(() => {
     const list = Array.isArray(productosConPrecioSugerido) ? productosConPrecioSugerido : [];
     const map = new Map();
@@ -89,6 +71,48 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', r
     }
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'es'));
   }, [productosConPrecioSugerido]);
+
+  // Nombre de la categoría del link. Si ya no existe (la renombraron o borraron) se ve todo.
+  const categoriaActiva = useMemo(
+    () => (slugActivo ? categorias.find((c) => slugCategoria(c) === slugActivo) || '' : ''),
+    [categorias, slugActivo]
+  );
+
+  const setCategoriaActiva = useCallback(
+    (nombre) => {
+      const slug = slugCategoria(nombre);
+      if (slug === slugActivo) return;
+      if (controlado) onCategoriaSlugChange(slug);
+      else setCategoriaLocal(slug);
+    },
+    [controlado, onCategoriaSlugChange, slugActivo]
+  );
+
+  const productosFiltradosConPrecioSugerido = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const cat = slugCategoria(categoriaActiva);
+    const supportsCategoryFilter =
+      catalogTemplate === CATALOG_TEMPLATES.MODERN ||
+      catalogTemplate === CATALOG_TEMPLATES.HEAVY ||
+      catalogTemplate === CATALOG_TEMPLATES.SIMPLE ||
+      catalogTemplate === CATALOG_TEMPLATES.URBAN_STREET;
+
+    return productosConPrecioSugerido.filter((p) => {
+      const nombre = String(p?.nombre || '').toLowerCase();
+      if (q && !nombre.includes(q)) return false;
+      if (supportsCategoryFilter && cat && slugCategoria(p?.categoria) !== cat) return false;
+      return true;
+    });
+  }, [productosConPrecioSugerido, query, categoriaActiva, catalogTemplate]);
+
+  const mostrando = ready && !cargandoTema && !(cargando && productos.length === 0);
+
+  // Al abrir un link de categoría, la categoría elegida queda a la vista en la fila de categorías.
+  useEffect(() => {
+    if (!mostrando || !slugActivo) return;
+    const chip = globalThis.document?.querySelector?.('[data-categoria-chip][aria-pressed="true"]');
+    chip?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [mostrando, slugActivo]);
 
   const handleAddToCart = (producto, cantidad, precioN) => {
     addItem(producto, cantidad, precioN);
@@ -102,6 +126,7 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', r
     setQuery,
     categorias,
     categoriaActiva,
+    categoriaActivaSlug: slugActivo,
     setCategoriaActiva,
     cargando,
     error,
@@ -125,7 +150,7 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', r
             : CatalogTemplateSimple;
 
   // Primera carga: skeleton hasta tener acceso, tema y productos (así no se ve otro tema un instante).
-  if (!ready || cargandoTema || (cargando && productos.length === 0)) return <CatalogoSkeleton />;
+  if (!mostrando) return <CatalogoSkeleton />;
 
   return (
     <>
@@ -159,9 +184,9 @@ const CatalogoProductosInner = ({ ownerId, tiendaId, brandName, telefono = '', r
   );
 };
 
-const CatalogoProductos = ({ ownerId, tiendaId, brandName, telefono, ready } = {}) => (
+const CatalogoProductos = (props = {}) => (
   <CartProvider>
-    <CatalogoProductosInner ownerId={ownerId} tiendaId={tiendaId} brandName={brandName} telefono={telefono} ready={ready} />
+    <CatalogoProductosInner {...props} />
   </CartProvider>
 );
 

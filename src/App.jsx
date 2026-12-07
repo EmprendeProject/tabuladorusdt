@@ -1,7 +1,7 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import ToastStack from './components/ToastStack';
 import { useToasts } from './hooks/useToasts';
-import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 
 import ErrorBoundary from './components/ErrorBoundary'
 import { CardPageSkeleton, CatalogoSkeleton, PageSkeleton, PanelSkeleton, SuperAdminSkeleton } from './components/Skeletons'
@@ -76,6 +76,14 @@ const PublicSlugRoute = () => {
 }
 
 const CatalogoTiendaPublica = ({ tienda }) => {
+  // cataly.shop/tienda/zapatos abre el catálogo ya filtrado; tocar una categoría cambia el link
+  // para poder copiarlo y compartirlo, y el botón Atrás vuelve a la categoría anterior.
+  const { handle, categoria = '' } = useParams()
+  const navigate = useNavigate()
+  const cambiarCategoria = useCallback(
+    (slug) => navigate(slug ? `/${handle}/${encodeURIComponent(slug)}` : `/${handle}`),
+    [handle, navigate]
+  )
   const [telefonoWhatsApp, setTelefonoWhatsApp] = useState('')
   const [mapsUrlNegocio, setMapsUrlNegocio] = useState('')
 
@@ -203,6 +211,8 @@ const CatalogoTiendaPublica = ({ tienda }) => {
           brandName={tienda?.nombreNegocio || ''}
           telefono={telefonoWhatsApp}
           ready={!catalogChecking}
+          categoriaSlug={categoria}
+          onCategoriaSlugChange={cambiarCategoria}
         />
       </Suspense>
 
@@ -246,7 +256,8 @@ function App() {
           <Route path="/catalogo" element={<Navigate to="/" replace />} />
           <Route path="/t/:handle" element={<LegacyCatalogRedirect />} />
           <Route path="/superadmin" element={withSkeleton(<SuperAdminPage />, <SuperAdminSkeleton />)} />
-          <Route path="/:handle" element={withSkeleton(<PublicSlugRoute />, <CatalogoSkeleton />)} />
+          {/* Una sola ruta con la categoría opcional: cambiar de categoría no vuelve a cargar el catálogo. */}
+          <Route path="/:handle/:categoria?" element={withSkeleton(<PublicSlugRoute />, <CatalogoSkeleton />)} />
           <Route path="/login" element={withSkeleton(<LoginPage />, <CardPageSkeleton />)} />
           <Route path="/register" element={withSkeleton(<RegisterPage />, <CardPageSkeleton />)} />
           <Route path="/verifica-email" element={withSkeleton(<EmailVerificationSent />, <CardPageSkeleton />)} />

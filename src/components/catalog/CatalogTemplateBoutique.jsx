@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { categoriasRepository } from '../../data/categoriasRepository'
+import { slugCategoria } from '../../lib/slug'
 import Pagination from '../Pagination'
 import PrecioProducto from './PrecioProducto'
 
@@ -9,6 +10,8 @@ const Tab = ({ active, onClick, children, activeColor }) => {
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={Boolean(active)}
+      data-categoria-chip=""
       className={
         active
           ? 'flex flex-col items-center justify-center border-b-2 pb-[10px] pt-4 whitespace-nowrap'
@@ -39,11 +42,17 @@ const CatalogTemplateBoutique = ({
   logoUrl,
   accentColor,
   tiendaId,
+  categoriaActivaSlug = '',
+  setCategoriaActiva,
 }) => {
   const [categorias, setCategorias] = useState([])
   const [cargandoCategorias, setCargandoCategorias] = useState(true)
   const [categoriasError, setCategoriasError] = useState('')
-  const [categoriaActiva, setCategoriaActiva] = useState('')
+  // La categoría viene del link. Si ya no existe (renombrada o borrada) se ve todo.
+  const categoriaActiva =
+    categoriaActivaSlug && (cargandoCategorias || categorias.some((c) => slugCategoria(c.nombre) === categoriaActivaSlug))
+      ? categoriaActivaSlug
+      : ''
   const [busquedaVisible, setBusquedaVisible] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 20
@@ -52,6 +61,13 @@ const CatalogTemplateBoutique = ({
   useEffect(() => {
     setCurrentPage(1)
   }, [query, categoriaActiva])
+
+  // Sus categorías llegan después del resto: al abrir un link de categoría, la deja a la vista.
+  useEffect(() => {
+    if (cargandoCategorias || !categoriaActivaSlug) return
+    const chip = globalThis.document?.querySelector?.('[data-categoria-chip][aria-pressed="true"]')
+    chip?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [cargandoCategorias, categoriaActivaSlug])
 
   useEffect(() => {
     let mounted = true
@@ -89,7 +105,7 @@ const CatalogTemplateBoutique = ({
   const productosFiltradosMaison = useMemo(() => {
     const list = Array.isArray(productosFiltrados) ? productosFiltrados : []
     if (!categoriaActiva) return list
-    return list.filter((p) => (p?.categoria || '').trim() === categoriaActiva)
+    return list.filter((p) => slugCategoria(p?.categoria) === categoriaActiva)
   }, [productosFiltrados, categoriaActiva])
 
   // Calcular productos paginados
@@ -131,16 +147,16 @@ const CatalogTemplateBoutique = ({
 
         <nav className="pb-1 bg-[#fdfcfb]">
           <div className="flex border-b border-[#dcdee5] px-4 gap-8 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
-            <Tab active={!categoriaActiva} activeColor={accentColor} onClick={() => setCategoriaActiva('')}>Todo</Tab>
+            <Tab active={!categoriaActiva} activeColor={accentColor} onClick={() => setCategoriaActiva?.('')}>Todo</Tab>
             {cargandoCategorias ? (
               <div className="flex items-center text-xs text-[#636c88] py-4">Cargando categorías…</div>
             ) : null}
             {categorias.map((c) => (
               <Tab
                 key={c.id}
-                active={categoriaActiva === c.nombre}
+                active={categoriaActiva === slugCategoria(c.nombre)}
                 activeColor={accentColor}
-                onClick={() => setCategoriaActiva(c.nombre)}
+                onClick={() => setCategoriaActiva?.(c.nombre)}
               >
                 {c.nombre}
               </Tab>

@@ -11,8 +11,8 @@ const ROUTE_CHUNKS = [
   ['^/register', 'src/pages/RegisterPage.jsx'],
   ['^/(precios|pricing)', 'src/pages/PricingPage.jsx'],
   ['^/checkout', 'src/pages/CheckoutPage.jsx'],
-  // Cualquier otra ruta de un solo tramo es un catálogo (/:handle).
-  ['^/[^/]+/?$', 'src/components/CatalogoProductos.jsx'],
+  // Cualquier otra ruta de uno o dos tramos es un catálogo (/:handle o /:handle/:categoria).
+  ['^/(?!(pago|t)/)[^/]+(/[^/]+)?/?$', 'src/components/CatalogoProductos.jsx'],
 ]
 
 const preloadRouteChunk = () => ({

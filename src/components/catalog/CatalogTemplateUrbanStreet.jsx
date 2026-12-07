@@ -8,6 +8,8 @@ const Chip = ({ active, children, onClick, icon, activeColor }) => {
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={Boolean(active)}
+      data-categoria-chip=""
       className={
         active
           ? 'flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-xl px-5 shadow-lg shadow-[#eca413]/20'

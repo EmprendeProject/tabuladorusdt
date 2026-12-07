@@ -9,6 +9,8 @@ const Tab = ({ active, onClick, children, activeColor }) => {
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={Boolean(active)}
+      data-categoria-chip=""
       className={
         active
           ? 'flex flex-col items-center justify-center border-b-[2px] text-[#181611] pb-3 pt-4 min-w-fit'
