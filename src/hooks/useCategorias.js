@@ -6,6 +6,7 @@ export function useCategorias({ tiendaId } = {}) {
   const [categorias, setCategorias] = useState([])
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
+  const [actualizandoId, setActualizandoId] = useState('')
   const [eliminandoId, setEliminandoId] = useState('')
   const [error, setError] = useState('')
 
@@ -55,6 +56,31 @@ export function useCategorias({ tiendaId } = {}) {
     }
   }, [tiendaId])
 
+  const updateCategoria = useCallback(async (id, nombre) => {
+    const cleanId = String(id || '').trim()
+    if (!cleanId) throw new Error('El id de la categoría es requerido')
+
+    const clean = String(nombre || '').trim()
+    if (!clean) throw new Error('El nombre de la categoría es requerido')
+
+    setError('')
+    setActualizandoId(cleanId)
+    try {
+      const updated = await categoriasRepository.update({ id: cleanId, nombre: clean })
+      setCategorias((prev) => {
+        const next = (prev || []).map((c) => (String(c?.id || '') === cleanId ? updated : c))
+        next.sort((a, b) => String(a?.nombre || '').localeCompare(String(b?.nombre || ''), 'es'))
+        return next
+      })
+      return updated
+    } catch (e) {
+      setError(e?.message || 'No se pudo actualizar la categoría')
+      throw e
+    } finally {
+      setActualizandoId('')
+    }
+  }, [])
+
   const removeCategoria = useCallback(async (id) => {
     const cleanId = String(id || '').trim()
     if (!cleanId) throw new Error('El id de la categoría es requerido')
@@ -77,5 +103,17 @@ export function useCategorias({ tiendaId } = {}) {
     return (categorias || []).map((c) => c?.nombre).filter(Boolean)
   }, [categorias])
 
-  return { categorias, nombres, cargando, guardando, eliminandoId, error, refresh, createCategoria, removeCategoria }
+  return {
+    categorias,
+    nombres,
+    cargando,
+    guardando,
+    actualizandoId,
+    eliminandoId,
+    error,
+    refresh,
+    createCategoria,
+    updateCategoria,
+    removeCategoria,
+  }
 }

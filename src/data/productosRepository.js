@@ -345,6 +345,36 @@ export const productosRepository = {
     if (error) throw error
   },
 
+  // Actualiza el nombre de una categoría en todos los productos del catálogo que la tengan.
+  // Acepta un texto o lista de variantes exactas para cubrir diferencias de mayúsculas/espacios sin usar wildcards.
+  async renameCategoria({ from, to, ownerId, tiendaId }) {
+    const candidates = Array.isArray(from) ? from : [from]
+    const fromValues = Array.from(new Set(candidates.map((v) => String(v ?? '')).filter((v) => v.trim().length > 0)))
+    const newName = String(to || '').trim()
+    if (!fromValues.length || !newName) return 0
+
+    let q = supabase.from('productos').update({ categoria: newName })
+    q = fromValues.length === 1 ? q.eq('categoria', fromValues[0]) : q.in('categoria', fromValues)
+
+    if (ownerId) q = q.eq('owner_id', ownerId)
+    if (tiendaId) q = q.eq('tienda_id', tiendaId)
+
+    const { data, error } = await q.select('id')
+    if (error) {
+      // Compatibilidad hacia atrás si la BD aún no tiene tienda_id o categoria.
+      if (tiendaId && isMissingColumn(error, 'tienda_id')) {
+        return this.renameCategoria({ from: fromValues, to: newName, ownerId })
+      }
+      if (ownerId && isMissingColumn(error, 'owner_id')) {
+        return this.renameCategoria({ from: fromValues, to: newName, tiendaId })
+      }
+      if (isMissingColumn(error, 'categoria')) return 0
+      throw error
+    }
+
+    return data?.length || 0
+  },
+
   // Mueve productos a otro catálogo del mismo dueño (la BD valida la pertenencia).
   async moveToTienda(ids, tiendaId) {
     const list = (ids || []).filter((id) => id != null)

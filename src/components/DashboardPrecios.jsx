@@ -5,7 +5,7 @@ import { useProductos } from '../hooks/useProductos';
 import { useTasas } from '../hooks/useTasas';
 import { useCategorias } from '../hooks/useCategorias';
 import { useCatalogTemplate } from '../hooks/useCatalogTemplate';
-import { eliminarProducto, guardarCambiosProductos, setProductoActivo } from '../usecases/productosUsecases';
+import { eliminarProducto, guardarCambiosProductos, renombrarCategoriaEnProductos, setProductoActivo } from '../usecases/productosUsecases';
 import ProductoFormModal from './ProductoFormModal';
 import NuevaCategoriaModal from './NuevaCategoriaModal';
 import GestionCategoriasModal from './GestionCategoriasModal';
@@ -70,6 +70,7 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
   const [productosView, setProductosView] = useState('list'); // list | grid
   const [searchQuery, setSearchQuery] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
+  const [renombrandoCategoriaId, setRenombrandoCategoriaId] = useState('');
   
   const { toasts, pushToast, dismissToast } = useToasts();
 
@@ -77,8 +78,10 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
     categorias,
     nombres: categoriasNombres,
     createCategoria,
+    updateCategoria,
     removeCategoria,
     guardando: guardandoCategoria,
+    actualizandoId: actualizandoCategoriaId,
     eliminandoId: eliminandoCategoriaId,
     error: categoriasError,
   } = useCategorias({ tiendaId });
@@ -214,6 +217,64 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
       handleUpdateProductoInList(categoriaTargetProductoId, 'categoria', nombreCreado);
     }
     return created;
+  };
+
+  const onUpdateCategoria = async (id, nuevoNombre) => {
+    const cleanId = String(id || '').trim();
+    const target = (categorias || []).find((c) => String(c?.id || '') === cleanId);
+    const previousNombre = String(target?.nombre || '').trim();
+
+    setRenombrandoCategoriaId(cleanId);
+    try {
+      const updated = await updateCategoria(cleanId, nuevoNombre);
+      const updatedNombre = String(updated?.nombre || nuevoNombre || '').trim();
+
+      if (!previousNombre || !updatedNombre || previousNombre === updatedNombre) {
+        return { updated, updatedProductsCount: 0 };
+      }
+
+      const prevLower = previousNombre.toLowerCase();
+      const matchingVariants = new Set([previousNombre]);
+      for (const p of productos) {
+        const raw = String(p?.categoria || '');
+        if (raw.trim().toLowerCase() === prevLower) {
+          matchingVariants.add(raw);
+        }
+      }
+
+      let updatedProductsCount = 0;
+      try {
+        updatedProductsCount = await renombrarCategoriaEnProductos({
+          from: Array.from(matchingVariants),
+          to: updatedNombre,
+          ownerId,
+          tiendaId,
+        });
+      } catch (e) {
+        try {
+          await updateCategoria(cleanId, previousNombre);
+        } catch (rollbackErr) {
+          console.error('No se pudo revertir el nombre de la categoría:', rollbackErr);
+        }
+        throw e;
+      }
+
+      setProductos((prev) =>
+        prev.map((p) =>
+          String(p?.categoria || '').trim().toLowerCase() === prevLower
+            ? { ...p, categoria: updatedNombre }
+            : p
+        )
+      );
+
+      if (String(categoriaFiltro || '').trim().toLowerCase() === prevLower) {
+        setCategoriaFiltro(updatedNombre);
+      }
+
+      return { updated, updatedProductsCount };
+    } finally {
+      setRenombrandoCategoriaId('');
+    }
   };
 
   const handleToggleVisible = async (prod) => {
@@ -378,10 +439,12 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
           setCategoriaTargetProductoId(null);
           return createCategoria(nombre);
         }}
+        onUpdate={onUpdateCategoria}
         onDelete={async (id) => {
           await removeCategoria(id);
         }}
         guardando={guardandoCategoria}
+        actualizandoId={renombrandoCategoriaId || actualizandoCategoriaId}
         eliminandoId={eliminandoCategoriaId}
         notify={pushToast}
       />

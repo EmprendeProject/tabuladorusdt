@@ -45,3 +45,7 @@ export const setProductoActivo = async ({ id, activo }) => {
     throw new Error('La columna "activo" no existe en la base de datos.')
   }
 }
+
+export const renombrarCategoriaEnProductos = async ({ from, to, ownerId, tiendaId }) => {
+  return productosRepository.renameCategoria({ from, to, ownerId, tiendaId })
+}
