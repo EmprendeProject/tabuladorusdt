@@ -139,7 +139,15 @@ const CatalogTemplateUrbanStreet = ({
         )}
 
         {/* Chips / Category Filters */}
-        <div className="flex gap-3 px-4 py-4 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+        {cats.length > 0 ? (
+          <p className="px-4 pt-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+            Desliza y ve todas las categorías👇🏻
+          </p>
+        ) : null}
+        <div
+          className={`flex gap-3 px-4 overflow-x-auto ${cats.length > 0 ? 'pt-2 pb-4' : 'py-4'}`}
+          style={{ scrollbarWidth: 'none' }}
+        >
           <Chip
             active={!activeCat}
             activeColor={accentColor}

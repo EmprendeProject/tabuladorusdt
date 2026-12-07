@@ -102,6 +102,12 @@ const CatalogTemplateHeavy = ({
           </label>
         </div>
 
+        {cats.length > 0 ? (
+          <p className="px-4 pb-1.5 text-[11px] text-zinc-400">
+            Desliza y ve todas las categorías👇🏻
+          </p>
+        ) : null}
+
         <div className="flex gap-2 p-4 pt-0 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
           <Chip active={!activeCat} activeColor={accentColor} onClick={() => setCategoriaActiva?.('')}>Todo</Chip>
           {cats.map((c) => (

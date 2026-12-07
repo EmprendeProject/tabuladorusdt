@@ -155,6 +155,11 @@ const CatalogTemplateSimple = ({
         ) : null}
 
         <nav className="bg-[#f8f7f5]">
+          {cats.length > 0 ? (
+            <p className="px-4 pt-2.5 -mb-1.5 text-[11px] text-[#8a7c60]">
+              Desliza y ve todas las categorías👇🏻
+            </p>
+          ) : null}
           <div
             className="flex border-b px-4 gap-8 overflow-x-auto"
             style={{

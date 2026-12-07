@@ -146,6 +146,11 @@ const CatalogTemplateBoutique = ({
         </header>
 
         <nav className="pb-1 bg-[#fdfcfb]">
+          {categorias.length > 0 ? (
+            <p className="px-4 pt-2.5 -mb-1.5 text-[11px] text-[#636c88]">
+              Desliza y ve todas las categorías👇🏻
+            </p>
+          ) : null}
           <div className="flex border-b border-[#dcdee5] px-4 gap-8 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
             <Tab active={!categoriaActiva} activeColor={accentColor} onClick={() => setCategoriaActiva?.('')}>Todo</Tab>
             {cargandoCategorias ? (

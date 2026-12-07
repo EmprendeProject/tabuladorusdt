@@ -124,7 +124,16 @@ const CatalogTemplateModern = ({
           </div>
         ) : null}
 
-        <div className="flex gap-2 px-4 py-3 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+        {cats.length > 0 ? (
+          <p className="px-4 pt-2 text-[11px] text-gray-500">
+            Desliza y ve todas las categorías👇🏻
+          </p>
+        ) : null}
+
+        <div
+          className={`flex gap-2 px-4 overflow-x-auto ${cats.length > 0 ? 'pt-1.5 pb-3' : 'py-3'}`}
+          style={{ scrollbarWidth: 'none' }}
+        >
           <Chip
             active={!activeCat}
             activeColor={accentColor}
