@@ -399,6 +399,12 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
     return Array.isArray(productos) ? productos : [];
   }, [productos]);
 
+  // Los que ven los clientes: los ocultos no salen en el catálogo público.
+  const productosVisibles = useMemo(
+    () => (Array.isArray(productos) ? productos : []).filter((p) => p?.activo).length,
+    [productos]
+  );
+
   const categoriasParaFiltro = useMemo(() => {
     const fromCatalog = Array.isArray(categoriasNombres) ? categoriasNombres : [];
     const fromProductos = (Array.isArray(productosRecientes) ? productosRecientes : [])
@@ -492,7 +498,12 @@ const DashboardPrecios = ({ ownerId, tiendaId } = {}) => {
               {cargandoProductos && productos.length === 0 ? (
                 <div className="skeleton skeleton-dark mt-1.5 h-3 w-40 rounded" />
               ) : (
-                <p className="mt-0.5 text-xs text-neutral-500">{productos.length} producto{productos.length === 1 ? '' : 's'} en este catálogo</p>
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  {productos.length} producto{productos.length === 1 ? '' : 's'}
+                  {' · '}
+                  <span className="text-neutral-300">{productosVisibles} visible{productosVisibles === 1 ? '' : 's'}</span>
+                  {' '}en el catálogo
+                </p>
               )}
             </div>
             <button
